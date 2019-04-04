@@ -27,10 +27,13 @@ function useToggle({
 } = {}) {
   const {current: initialState} = React.useRef({on: initialOn})
   const [state, dispatch] = React.useReducer(reducer, initialState)
-  const on = controlledOn === undefined ? state.on : controlledOn
+  const onIsControlled = controlledOn !== undefined
+  const on = onIsControlled ? controlledOn : state.on
 
   function dispatchWithOnChange(action) {
-    dispatch(action)
+    if (!onIsControlled) {
+      dispatch(action)
+    }
     onChange(reducer({...state, on}, action), action)
   }
 
@@ -70,7 +73,7 @@ function Usage() {
   const [timesClicked, setTimesClicked] = React.useState(0)
 
   function handleToggleChange(state, action) {
-    if (action.type === useToggle.types.toggle && timesClicked >= 4) {
+    if (action.type === useToggle.types.toggle && timesClicked > 4) {
       return
     }
     setBothOn(state.on)
@@ -88,7 +91,7 @@ function Usage() {
         <Toggle on={bothOn} onChange={handleToggleChange} />
         <Toggle on={bothOn} onChange={handleToggleChange} />
       </div>
-      {timesClicked >= 4 ? (
+      {timesClicked > 4 ? (
         <div data-testid="notice">
           Whoa, you clicked too much!
           <br />
