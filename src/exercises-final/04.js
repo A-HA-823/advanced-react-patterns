@@ -1,7 +1,9 @@
-// Custom hooks
+// Flexible Compound Components with context
 
 import React from 'react'
 import {Switch} from '../switch'
+
+const ToggleContext = React.createContext()
 
 function toggleReducer(state, action) {
   switch (action.type) {
@@ -14,25 +16,51 @@ function toggleReducer(state, action) {
   }
 }
 
-function useToggle() {
+function Toggle({children}) {
   const [state, dispatch] = React.useReducer(toggleReducer, {on: false})
-  const {on} = state
-
   function toggle() {
     dispatch({type: 'TOGGLE'})
   }
 
-  return [on, toggle]
+  return (
+    <ToggleContext.Provider value={{...state, toggle}}>
+      {children}
+    </ToggleContext.Provider>
+  )
 }
 
-function Toggle() {
-  const [on, toggle] = useToggle()
-  return <Switch on={on} onClick={toggle} />
+function useToggle() {
+  return React.useContext(ToggleContext)
+}
+
+Toggle.On = function On({children}) {
+  const {on} = useToggle()
+  return on ? children : null
+}
+
+Toggle.Off = function Off({children}) {
+  const {on} = useToggle()
+  return on ? null : children
+}
+
+Toggle.Button = function Button({...props}) {
+  const {on, toggle} = useToggle()
+  return <Switch on={on} onClick={toggle} {...props} />
 }
 
 function Usage() {
-  return <Toggle />
+  return (
+    <div>
+      <Toggle>
+        <Toggle.On>The button is on</Toggle.On>
+        <Toggle.Off>The button is off</Toggle.Off>
+        <div>
+          <Toggle.Button />
+        </div>
+      </Toggle>
+    </div>
+  )
 }
-Usage.title = 'Custom hooks'
+Usage.title = 'Flexible Compound Components'
 
 export default Usage
