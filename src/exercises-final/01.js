@@ -1,3 +1,5 @@
+// React Context
+
 import React from 'react'
 import dequal from 'dequal'
 
@@ -137,11 +139,14 @@ function UserSettings() {
         <button
           type="button"
           onClick={() => setFormState(user)}
-          disabled={!isChanged}
+          disabled={!isChanged || isPending}
         >
           Reset
         </button>
-        <button type="submit" disabled={!isChanged && !isRejected}>
+        <button
+          type="submit"
+          disabled={(!isChanged && !isRejected) || isPending}
+        >
           {isPending
             ? '...'
             : isRejected
@@ -162,7 +167,9 @@ function UserSettings() {
 
 function UserDataDisplay() {
   const {user} = useUserState()
-  return <pre>{JSON.stringify(user, null, 2)}</pre>
+  return (
+    <pre data-testid="user-data-display">{JSON.stringify(user, null, 2)}</pre>
+  )
 }
 
 function Usage() {
