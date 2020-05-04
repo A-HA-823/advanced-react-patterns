@@ -1,13 +1,12 @@
 // Control Props
-// 💯 add warnings
-// http://localhost:3000/isolated/final/06.js
+// 💯 add read only warning
+// http://localhost:3000/isolated/final/06.extra-1.js
 
 import React from 'react'
 import warning from 'warning'
 import {Switch} from '../switch'
 
 const callAll = (...fns) => (...args) => fns.forEach(fn => fn?.(...args))
-const noop = () => {}
 
 const actionTypes = {
   toggle: 'toggle',
@@ -28,51 +27,6 @@ function toggleReducer(state, {type, initialState}) {
   }
 }
 
-// Borrowed from Reach UI:
-// https://github.com/reach/reach-ui/blob/a376daec462ccb53d33f4471306dff35383a03a5/packages/utils/src/index.tsx#L407-L443
-function useControlledSwitchWarning(
-  controlPropValue,
-  controlPropName,
-  componentName,
-) {
-  const isControlled = controlPropValue != null
-  const {current: wasControlled} = React.useRef(isControlled)
-  let effect = noop
-  if (process.env.NODE_ENV !== 'production') {
-    effect = () => {
-      warning(
-        !(isControlled && !wasControlled),
-        `\`${componentName}\` is changing from uncontrolled to be controlled. Components should not switch from uncontrolled to controlled (or vice versa). Decide between using a controlled or uncontrolled \`${componentName}\` for the lifetime of the component. Check the \`${controlPropName}\` prop.`,
-      )
-      warning(
-        !(!isControlled && wasControlled),
-        `\`${componentName}\` is changing from controlled to be uncontrolled. Components should not switch from controlled to uncontrolled (or vice versa). Decide between using a controlled or uncontrolled \`${componentName}\` for the lifetime of the component. Check the \`${controlPropName}\` prop.`,
-      )
-    }
-  }
-  React.useEffect(effect, [componentName, controlPropName, isControlled])
-}
-
-function useOnChangeReadOnlyWarning(
-  controlPropValue,
-  controlPropName,
-  hasOnChange,
-  readOnly,
-  componentName,
-) {
-  const isControlled = controlPropValue != null
-  let effect = noop
-  if (process.env.NODE_ENV !== 'production') {
-    effect = () => {
-      warning(
-        !(!hasOnChange && isControlled && !readOnly),
-        `An \`on\` prop was provided to useToggle without an \`onChange\` handler. This will render a read-only toggle. If you want it to be mutable, use \`initialOn\`. Otherwise, set either \`onChange\` or \`readOnly\`.`,
-      )
-    }
-  }
-  React.useEffect(effect, [componentName, controlPropName, isControlled])
-}
-
 function useToggle({
   initialOn = false,
   reducer = toggleReducer,
@@ -83,24 +37,22 @@ function useToggle({
   const {current: initialState} = React.useRef({on: initialOn})
   const [state, dispatch] = React.useReducer(reducer, initialState)
 
-  useControlledSwitchWarning(controlledOn, 'on', 'useToggle')
-  useOnChangeReadOnlyWarning(
-    controlledOn,
-    'on',
-    Boolean(onChange),
-    readOnly,
-    'useToggle',
-  )
-
-  const onIsControlled = controlledOn !== undefined
+  const onIsControlled = controlledOn != null
   const on = onIsControlled ? controlledOn : state.on
 
+  const hasOnChange = Boolean(onChange)
+  React.useEffect(() => {
+    warning(
+      !(!hasOnChange && onIsControlled && !readOnly),
+      `An \`on\` prop was provided to useToggle without an \`onChange\` handler. This will render a read-only toggle. If you want it to be mutable, use \`initialOn\`. Otherwise, set either \`onChange\` or \`readOnly\`.`,
+    )
+  }, [hasOnChange, onIsControlled, readOnly])
+
   function dispatchWithOnChange(action) {
-    if (onIsControlled) {
-      onChange?.(reducer({...state, on}, action), action)
-    } else {
+    if (!onIsControlled) {
       dispatch(action)
     }
+    onChange?.(reducer({...state, on}, action), action)
   }
 
   const toggle = () => dispatchWithOnChange({type: actionTypes.toggle})
