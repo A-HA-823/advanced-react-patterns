@@ -1,12 +1,12 @@
-import * as React from 'react'
-import { Switch } from '~/shared/switch.tsx'
+import { use, useState } from 'react'
+import { Switch } from '#shared/switch.tsx'
 
 type ToggleValue = { on: boolean; toggle: () => void }
 const ToggleContext = React.createContext<ToggleValue | undefined>(undefined)
 ToggleContext.displayName = 'ToggleContext'
 
 export function Toggle({ children }: { children: React.ReactNode }) {
-	const [on, setOn] = React.useState(false)
+	const [on, setOn] = useState(false)
 	const toggle = () => setOn(!on)
 
 	return (
@@ -17,7 +17,7 @@ export function Toggle({ children }: { children: React.ReactNode }) {
 }
 
 function useToggle() {
-	const context = React.useContext(ToggleContext)
+	const context = use(ToggleContext)
 	if (context === undefined) {
 		throw new Error(
 			'Cannot find ToggleContext. All Toggle components must be rendered within <Toggle />',
